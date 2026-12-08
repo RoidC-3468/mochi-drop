@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#fff8ec"/>
+      <stop offset="100%" stop-color="#ebd9bd"/>
+    </radialGradient>
+    <radialGradient id="mochi" cx="42%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="70%" stop-color="#faf5eb"/>
+      <stop offset="100%" stop-color="#e7dcc9"/>
+    </radialGradient>
+    <radialGradient id="daidai" cx="38%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#ffb84d"/>
+      <stop offset="65%" stop-color="#f27d16"/>
+      <stop offset="100%" stop-color="#c45107"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <!-- 四方紅 -->
+  <polygon points="10,50 54,50 59,56 5,56" fill="#d3442c"/>
+  <polygon points="12,50 52,50 54,52 10,52" fill="#fffaf2"/>
+  <!-- 下段の餅 -->
+  <ellipse cx="32" cy="43" rx="20" ry="11" fill="url(#mochi)" stroke="#d9cbb5" stroke-width="1.2"/>
+  <!-- 上段の餅 -->
+  <ellipse cx="32" cy="30" rx="14" ry="8.5" fill="url(#mochi)" stroke="#d9cbb5" stroke-width="1.2"/>
+  <!-- 葉 -->
+  <ellipse cx="36" cy="17" rx="5.5" ry="2.5" transform="rotate(-24 36 17)" fill="#4c8c42"/>
+  <!-- 橙 -->
+  <circle cx="32" cy="19" r="5.6" fill="url(#daidai)"/>
+  <circle cx="30" cy="17" r="1.4" fill="#ffe1a8" opacity="0.8"/>
+</svg>

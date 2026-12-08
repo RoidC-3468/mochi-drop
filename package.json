@@ -1,0 +1,11 @@
+{
+  "name": "mochi-drop",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "もちかさね — 鏡餅への道：薄い丸餅から鏡餅へ合体させる物理落ちものパズルゲーム",
+  "scripts": {
+    "dev": "python -m http.server 5173",
+    "build": "node scripts/build.mjs"
+  }
+}
