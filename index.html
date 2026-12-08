@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>もちかさね — 鏡餅への道</title>
+  <link rel="icon" type="image/svg+xml" href="./public/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./src/styles/main.css" />
+</head>
+<body>
+  <div class="app-bg" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- 左パネル：スコア・お餅の進化順 -->
+    <aside class="side-panel left-panel">
+      <header class="brand-card card">
+        <div class="brand-crest">餅</div>
+        <div class="brand-text">
+          <h1 class="brand-title">もちかさね</h1>
+          <p class="brand-sub">薄い丸餅から鏡餅へ</p>
+        </div>
+      </header>
+
+      <section class="score-card card" aria-label="スコア情報">
+        <div class="score-main">
+          <span class="label-jp">得点</span>
+          <strong id="score-value" class="score-num">0</strong>
+        </div>
+        <div class="score-sub-row">
+          <div class="score-mini">
+            <span class="label-jp">最高記録</span>
+            <strong id="best-value" class="mini-num">0</strong>
+          </div>
+          <div class="score-mini">
+            <span class="label-jp">鏡餅数</span>
+            <strong id="kagami-value" class="mini-num kagami-accent">0</strong>
+          </div>
+        </div>
+        <div id="combo-badge" class="combo-badge hidden">
+          <span id="combo-text">2連鎖！</span>
+        </div>
+      </section>
+
+      <section class="evolution-card card" aria-label="お餅の進化順">
+        <div class="card-head">
+          <h2 class="card-title">お餅の進化</h2>
+          <span id="discovered-count" class="pill-tag">4 / 10</span>
+        </div>
+        <ol id="evolution-list" class="evolution-list"></ol>
+        <p id="evolution-detail" class="evolution-detail">
+          クリックするとお餅の説明が見られます
+        </p>
+      </section>
+    </aside>
+
+    <!-- 中央ステージ：檜の枡プレイフィールド -->
+    <main class="stage-column">
+      <div class="stage-frame">
+        <canvas
+          id="game-canvas"
+          width="420"
+          height="620"
+          aria-label="もちかさね プレイフィールド"
+        ></canvas>
+
+        <!-- トースト通知（初登場・鏡餅完成） -->
+        <div id="stage-toast" class="stage-toast hidden" role="status" aria-live="polite">
+          <span id="stage-toast-badge" class="toast-badge">祝</span>
+          <span id="stage-toast-text" class="toast-text">鏡餅が完成しました！</span>
+        </div>
+
+        <!-- タイトルオーバーレイ -->
+        <div id="title-overlay" class="overlay-backdrop">
+          <div class="modal-card title-card">
+            <div class="title-emblem">
+              <canvas id="title-kagami-icon" width="84" height="84"></canvas>
+            </div>
+            <p class="title-kicker">和菓子物理落ちものパズル</p>
+            <h2 class="title-heading">もちかさね</h2>
+            <p class="title-desc">
+              同じお餅をぷにゅっと重ねて、<strong>薄い丸餅</strong>から堂々たる<strong>鏡餅</strong>へ。<br />
+              さらに鏡餅同士を合わせると「鏡開き」で福が弾けます。
+            </p>
+            <div class="title-actions">
+              <button id="btn-start" class="btn btn-primary btn-lg" type="button">
+                はじめる
+              </button>
+              <button id="btn-title-help" class="btn btn-ghost" type="button">
+                遊び方・図鑑
+              </button>
+            </div>
+            <p class="title-controls-hint">
+              左右ドラッグで狙い、離して投下（上へ引くとキャンセル） ・ とりおき / トントン対応
+            </p>
+          </div>
+        </div>
+
+        <!-- ゲームオーバーオーバーレイ -->
+        <div id="gameover-overlay" class="overlay-backdrop hidden">
+          <div class="modal-card gameover-card">
+            <p class="gameover-kicker">おしまい</p>
+            <h2 class="gameover-heading">枡がいっぱいになりました</h2>
+            <div id="new-record-pill" class="new-record-pill hidden">最高記録更新！</div>
+
+            <div class="result-grid">
+              <div class="result-item">
+                <span>今回得点</span>
+                <strong id="result-score">0</strong>
+              </div>
+              <div class="result-item">
+                <span>最高記録</span>
+                <strong id="result-best">0</strong>
+              </div>
+              <div class="result-item">
+                <span>鏡餅の完成</span>
+                <strong id="result-kagami">0個</strong>
+              </div>
+              <div class="result-item">
+                <span>最大連鎖</span>
+                <strong id="result-combo">1連鎖</strong>
+              </div>
+            </div>
+
+            <div class="result-highlight">
+              <canvas id="result-max-icon" width="52" height="52"></canvas>
+              <div>
+                <span class="result-sub-label">到達したお餅</span>
+                <strong id="result-max-name">薄い丸餅</strong>
+              </div>
+            </div>
+
+            <div class="title-actions">
+              <button id="btn-retry" class="btn btn-primary btn-lg" type="button">
+                もういちど
+              </button>
+              <button id="btn-gameover-help" class="btn btn-ghost" type="button">
+                お餅図鑑
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 右パネル：つぎ・とりおき・トントン・設定 -->
+    <aside class="side-panel right-panel">
+      <div class="preview-pair">
+        <section class="preview-card card" aria-label="つぎのお餅">
+          <h2 class="card-title">つぎのお餅</h2>
+          <div class="preview-slot">
+            <canvas id="next-canvas" width="76" height="76"></canvas>
+          </div>
+          <p id="next-name" class="preview-name">白玉</p>
+        </section>
+
+        <section class="preview-card card" aria-label="とりおき小皿">
+          <div class="card-head">
+            <h2 class="card-title">とりおき</h2>
+            <span class="key-cap">C / Shift</span>
+          </div>
+          <button
+            id="btn-hold"
+            class="hold-slot-btn"
+            type="button"
+            title="今のお餅を小皿にとりおく / 交換する"
+          >
+            <canvas id="hold-canvas" width="76" height="76"></canvas>
+            <span id="hold-empty-label" class="hold-empty">小皿に置く</span>
+          </button>
+          <p id="hold-name" class="preview-name muted">空き</p>
+        </section>
+      </div>
+
+      <section class="nudge-card card" aria-label="トントン枡">
+        <div class="card-head">
+          <h2 class="card-title">トントン枡</h2>
+          <span class="key-cap">E</span>
+        </div>
+        <p class="nudge-desc">枡を軽く叩いて、お餅の詰まりをほぐします。</p>
+        <div class="nudge-status">
+          <div id="nudge-pips" class="nudge-pips" aria-label="トントン回数"></div>
+          <div class="nudge-meter-wrap" title="合体8回ごとに1回チャージ">
+            <div id="nudge-meter-fill" class="nudge-meter-fill"></div>
+          </div>
+        </div>
+        <button id="btn-nudge" class="btn btn-accent btn-full" type="button">
+          トントンする（残り <span id="nudge-count-text">1</span>）
+        </button>
+      </section>
+
+      <section class="controls-card card" aria-label="設定とメニュー">
+        <div class="utility-grid">
+          <button id="btn-theme" class="btn btn-utility" type="button" title="昼の和紙 / 夜の漆器">
+            <span id="icon-theme"></span>
+            <span id="label-theme">夜の漆器</span>
+          </button>
+          <button id="btn-se" class="btn btn-utility" type="button" title="効果音の切り替え">
+            <span id="icon-se"></span>
+            <span id="label-se">効果音 ON</span>
+          </button>
+          <button id="btn-bgm" class="btn btn-utility" type="button" title="和風BGMの切り替え">
+            <span id="icon-bgm"></span>
+            <span id="label-bgm">BGM OFF</span>
+          </button>
+          <button id="btn-help" class="btn btn-utility" type="button" title="遊び方と図鑑">
+            <span id="icon-help"></span>
+            <span>遊び方</span>
+          </button>
+        </div>
+        <button id="btn-restart" class="btn btn-outline btn-full" type="button" title="最初からやり直す（R）">
+          <span id="icon-restart"></span>
+          <span class="restart-desktop">最初からやり直す（R）</span>
+          <span class="restart-mobile">やり直し</span>
+        </button>
+      </section>
+
+      <section class="shortcut-card card">
+        <p class="shortcut-line"><span>移動</span><span>マウス / ← → / A D</span></p>
+        <p class="shortcut-line"><span>落とす</span><span>クリック / Space / ↓</span></p>
+        <p class="shortcut-line"><span>とりおき・トントン</span><span>Shift(C) ・ E</span></p>
+      </section>
+    </aside>
+  </div>
+
+  <!-- 遊び方・お餅図鑑モーダル -->
+  <div id="help-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+    <div class="modal-card help-modal-card">
+      <div class="modal-header">
+        <h2 id="help-modal-title">遊び方とお餅図鑑</h2>
+        <button id="btn-close-help" class="btn-icon-close" type="button" aria-label="閉じる">✕</button>
+      </div>
+      <div class="help-body">
+        <div class="help-rules">
+          <div class="rule-pill">
+            <strong>1. 狙って落として進化</strong>
+            <p>スマホは左右にドラッグして狙い、指を離すと投下（上へ引くとキャンセル）。同じお餅が触れると進化し、素早い連続合体で連鎖ボーナス！</p>
+          </div>
+          <div class="rule-pill">
+            <strong>2. とりおき小皿 &amp; トントン枡</strong>
+            <p>1投下に1回「とりおき」で小皿と交換できます。合体8回ごとに溜まる「トントン枡」で詰まりをほぐせます。</p>
+          </div>
+          <div class="rule-pill">
+            <strong>3. 目指せ鏡餅＆鏡開き</strong>
+            <p>10段階目の「鏡餅」が完成すると大祝福！さらに鏡餅同士を重ねると「鏡開き」が起き、高得点とともに場が空きます。</p>
+          </div>
+        </div>
+        <h3 class="guide-heading">全10段階 お餅図鑑</h3>
+        <div id="guide-grid" class="guide-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./vendor/matter.min.js"></script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
