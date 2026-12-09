@@ -259,6 +259,38 @@ export class MochiGame {
     this.aimX = Math.max(minX, Math.min(maxX, this.aimX));
   }
 
+  getAimNormalized() {
+    const { halfW } = getMochiHalfExtents(this.currentTier);
+    const minX = BOX_LEFT + halfW + 4;
+    const maxX = BOX_RIGHT - halfW - 4;
+    const span = maxX - minX;
+    if (span <= 0) return 0.5;
+    return Math.max(0, Math.min(1, (this.targetAimX - minX) / span));
+  }
+
+  setAimNormalized(norm01) {
+    if (this.state !== 'playing' || this.inputPaused) return;
+    const { halfW } = getMochiHalfExtents(this.currentTier);
+    const minX = BOX_LEFT + halfW + 4;
+    const maxX = BOX_RIGHT - halfW - 4;
+    const clamped = Math.max(0, Math.min(1, norm01));
+    this.targetAimX = minX + (maxX - minX) * clamped;
+    this.aimX = this.targetAimX;
+    this.callbacks.onAimChange?.(clamped);
+  }
+
+  setMoveInput(dir, active) {
+    if (dir !== 'left' && dir !== 'right') return;
+    const isPressed = Boolean(active);
+    const wasPressed = this.keysHeld[dir];
+    this.keysHeld[dir] = isPressed;
+    if (isPressed && !wasPressed && this.state === 'playing' && !this.inputPaused) {
+      this.targetAimX += dir === 'left' ? -10 : 10;
+      this._clampAimX();
+      this.callbacks.onAimChange?.(this.getAimNormalized());
+    }
+  }
+
   _canDropNow(now = performance.now()) {
     return (
       this.state === 'playing' &&
@@ -555,13 +587,17 @@ export class MochiGame {
     this.lastFrameTime = now;
     const dtSec = rawDelta / 1000;
 
-    // キーボード左右移動
+    // キーボード・モバイルボタン左右移動
     if (this.state === 'playing' && !this.inputPaused) {
       const moveSpeed = 310;
+      const prevTarget = this.targetAimX;
       if (this.keysHeld.left) this.targetAimX -= moveSpeed * dtSec;
       if (this.keysHeld.right) this.targetAimX += moveSpeed * dtSec;
       this._clampAimX();
       this.aimX += (this.targetAimX - this.aimX) * Math.min(1, dtSec * 22);
+      if (Math.abs(this.targetAimX - prevTarget) > 0.05) {
+        this.callbacks.onAimChange?.(this.getAimNormalized());
+      }
     }
 
     if (this.state === 'playing' && this.comboCount > 0 && now - this.lastMergeTime > COMBO_WINDOW_MS) {
@@ -696,6 +732,7 @@ export class MochiGame {
   }
 
   _emitHudUpdate() {
+    this.callbacks.onAimChange?.(this.getAimNormalized());
     this.callbacks.onHudUpdate?.({
       score: this.score,
       bestScore: this.bestScore,
@@ -738,6 +775,7 @@ export class MochiGame {
       this.targetAimX = this._clientToFieldX(e.clientX);
       this._clampAimX();
       this.aimX = this.targetAimX;
+      this.callbacks.onAimChange?.(this.getAimNormalized());
       try {
         this.canvas.setPointerCapture?.(e.pointerId);
       } catch {
@@ -765,7 +803,7 @@ export class MochiGame {
 
       if (this.activePointerType === 'touch') {
         const rect = this.canvas.getBoundingClientRect();
-        this.isCancelZone = e.clientY < rect.top - 44;
+        this.isCancelZone = e.clientY < rect.top - 12;
       } else {
         this.isCancelZone = false;
       }
@@ -774,6 +812,7 @@ export class MochiGame {
         this.targetAimX = this._clientToFieldX(e.clientX);
         this._clampAimX();
         this.aimX = this.targetAimX;
+        this.callbacks.onAimChange?.(this.getAimNormalized());
       }
     };
 

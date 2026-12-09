@@ -49,8 +49,57 @@ function bootstrap() {
     });
   };
 
+  const triggerHaptic = (pattern) => {
+    try {
+      if (seEnabled && typeof navigator?.vibrate === 'function') {
+        navigator.vibrate(pattern);
+      }
+    } catch {
+      // 非対応端末では無視
+    }
+  };
+
+  let motionListenerAttached = false;
+  let lastShakeAt = 0;
+  const attachMotionListener = () => {
+    if (motionListenerAttached || typeof window.DeviceMotionEvent === 'undefined') return;
+    motionListenerAttached = true;
+    window.addEventListener('devicemotion', (e) => {
+      const acc = e.accelerationIncludingGravity || e.acceleration;
+      if (!acc) return;
+      const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+      // 重力(9.8)を大きく超える振り動作を検知
+      if (mag > 24) {
+        const now = performance.now();
+        if (now - lastShakeAt > 1500) {
+          lastShakeAt = now;
+          if (game?.triggerNudge()) {
+            hud?.showToast('振って発動', 'トントン枡をゆすりました！', 1600);
+          }
+        }
+      }
+    });
+  };
+
+  const enableMotionIfAllowed = () => {
+    try {
+      if (typeof window.DeviceMotionEvent?.requestPermission === 'function') {
+        window.DeviceMotionEvent.requestPermission()
+          .then((res) => {
+            if (res === 'granted') attachMotionListener();
+          })
+          .catch(() => {});
+      } else {
+        attachMotionListener();
+      }
+    } catch {
+      // 非対応環境では無視
+    }
+  };
+
   const startRun = () => {
     sound.unlock();
+    enableMotionIfAllowed();
     if (bgmEnabled) sound.setBgmEnabled(true);
     previousBestAtRunStart = bestScore;
     game.startNewGame();
@@ -60,11 +109,24 @@ function bootstrap() {
     onStart: startRun,
     onHold: () => {
       sound.unlock();
-      game.swapHold();
+      if (game.swapHold()) triggerHaptic(12);
     },
     onNudge: () => {
       sound.unlock();
+      enableMotionIfAllowed();
       game.triggerNudge();
+    },
+    onMoveInput: (dir, active) => {
+      sound.unlock();
+      game.setMoveInput(dir, active);
+    },
+    onSliderAim: (norm01) => {
+      sound.unlock();
+      game.setAimNormalized(norm01);
+    },
+    onMobileDrop: () => {
+      sound.unlock();
+      game.dropCurrentMochi();
     },
     onToggleTheme: () => {
       isDark = !isDark;
@@ -102,6 +164,9 @@ function bootstrap() {
       }
       discovered = snapshot.discoveredTiers;
     },
+    onAimChange: (norm01) => {
+      hud.setSliderNormalized(norm01);
+    },
     onStateChange: (state) => {
       if (state !== 'gameover') {
         hud.setStateOverlay(state);
@@ -109,6 +174,7 @@ function bootstrap() {
     },
     onDrop: (tier) => {
       sound.playDrop(tier);
+      triggerHaptic(10);
     },
     onMochiImpact: (speed, tier) => {
       sound.playImpact(speed, tier);
@@ -116,9 +182,11 @@ function bootstrap() {
     onMerge: ({ cfg, combo, isFirstDiscovery, isKagami }) => {
       if (isKagami) {
         sound.playKagamiFanfare(false);
+        triggerHaptic([24, 40, 48]);
         hud.showToast('祝', '鏡餅が完成しました！', 3000);
       } else {
         sound.playMerge(cfg.tier, combo);
+        triggerHaptic(combo >= 2 ? [16, 24, 20] : 16);
         if (isFirstDiscovery) {
           hud.showToast('初登場', `${cfg.name} が誕生！`, 2300);
         }
@@ -127,6 +195,7 @@ function bootstrap() {
     },
     onKagamiClear: (gained) => {
       sound.playKagamiFanfare(true);
+      triggerHaptic([30, 35, 30, 35, 60]);
       hud.showToast('鏡開き', `鏡餅同士が昇華し +${gained.toLocaleString()}点！`, 3200);
       persist();
     },
@@ -135,6 +204,7 @@ function bootstrap() {
     },
     onNudge: () => {
       sound.playNudge();
+      triggerHaptic([22, 45, 22]);
     },
     onNudgeCharged: () => {
       hud.showToast('準備完了', 'トントン枡が1回分たまりました', 2000);

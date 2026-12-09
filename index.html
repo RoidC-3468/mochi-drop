@@ -3,6 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#f5ede0" />
+  <meta
+    name="description"
+    content="薄い丸餅から鏡餅へ！物理演算でぷにゅっと重なる和風落ちものパズル「もちかさね」。PC・スマホどちらでもブラウザで無料プレイ。"
+  />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://roidc-3468.github.io/mochi-drop/" />
+  <meta property="og:title" content="もちかさね — 鏡餅への道" />
+  <meta
+    property="og:description"
+    content="薄い丸餅から鏡餅へ！物理演算でぷにゅっと合体する和風落ちものパズル。スマホ片手操作・とりおき小皿・トントン枡対応。"
+  />
+  <meta property="og:image" content="https://roidc-3468.github.io/mochi-drop/public/og-cover.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="もちかさね — 鏡餅への道" />
+  <meta
+    name="twitter:description"
+    content="薄い丸餅から鏡餅へ！物理演算でぷにゅっと合体する和風落ちものパズル。"
+  />
+  <meta name="twitter:image" content="https://roidc-3468.github.io/mochi-drop/public/og-cover.png" />
   <title>もちかさね — 鏡餅への道</title>
   <link rel="icon" type="image/svg+xml" href="./public/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -96,7 +119,7 @@
               </button>
             </div>
             <p class="title-controls-hint">
-              左右ドラッグで狙い、離して投下（上へ引くとキャンセル） ・ とりおき / トントン対応
+              盤面タッチ＆離し、または下の操作バー（◀ スライド ▶・落とす）で片手プレイ！
             </p>
           </div>
         </div>
@@ -139,6 +162,9 @@
               <button id="btn-retry" class="btn btn-primary btn-lg" type="button">
                 もういちど
               </button>
+              <button id="btn-share-x" class="btn btn-share-x" type="button">
+                𝕏 で結果をシェア
+              </button>
               <button id="btn-gameover-help" class="btn btn-ghost" type="button">
                 お餅図鑑
               </button>
@@ -147,6 +173,47 @@
         </div>
       </div>
     </main>
+
+    <!-- スマホ専用操作パッド（モバイル表示時のみ） -->
+    <section class="mobile-pad card" aria-label="スマホ操作パッド">
+      <button
+        id="btn-move-left"
+        class="btn btn-pad-dir"
+        type="button"
+        aria-label="左に動かす"
+      >
+        ◀
+      </button>
+      <div
+        id="mobile-slider"
+        class="mobile-slider"
+        role="slider"
+        aria-label="左右スライドで狙う"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="50"
+        tabindex="0"
+      >
+        <div class="mobile-slider-track"></div>
+        <span class="mobile-slider-hint">なぞって狙う</span>
+        <div id="mobile-slider-thumb" class="mobile-slider-thumb"></div>
+      </div>
+      <button
+        id="btn-move-right"
+        class="btn btn-pad-dir"
+        type="button"
+        aria-label="右に動かす"
+      >
+        ▶
+      </button>
+      <button
+        id="btn-mobile-drop"
+        class="btn btn-primary btn-pad-drop"
+        type="button"
+      >
+        落とす
+      </button>
+    </section>
 
     <!-- 右パネル：つぎ・とりおき・トントン・設定 -->
     <aside class="side-panel right-panel">
@@ -239,11 +306,11 @@
         <div class="help-rules">
           <div class="rule-pill">
             <strong>1. 狙って落として進化</strong>
-            <p>スマホは左右にドラッグして狙い、指を離すと投下（上へ引くとキャンセル）。同じお餅が触れると進化し、素早い連続合体で連鎖ボーナス！</p>
+            <p>スマホは盤面を直接ドラッグ＆離して投下できるほか、下の操作バー（スライド・◀▶ボタン・落とす）で指が盤面を隠さず片手操作もできます。</p>
           </div>
           <div class="rule-pill">
-            <strong>2. とりおき小皿 &amp; トントン枡</strong>
-            <p>1投下に1回「とりおき」で小皿と交換できます。合体8回ごとに溜まる「トントン枡」で詰まりをほぐせます。</p>
+            <strong>2. とりおき &amp; トントン枡</strong>
+            <p>1投下に1回「とりおき」で小皿と交換。合体8回ごとに溜まる「トントン枡」は、ボタンまたはスマホを軽く振って発動できます。</p>
           </div>
           <div class="rule-pill">
             <strong>3. 目指せ鏡餅＆鏡開き</strong>

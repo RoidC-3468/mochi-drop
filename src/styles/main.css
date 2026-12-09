@@ -755,6 +755,25 @@ body {
   box-shadow: 0 5px 14px rgba(182, 120, 34, 0.25);
 }
 
+.btn-share-x {
+  background: #1d1917;
+  color: #fffaf3;
+  box-shadow: 0 5px 14px rgba(24, 18, 14, 0.24);
+}
+
+.btn-share-x:hover:not(:disabled) {
+  background: #302925;
+}
+
+body.theme-dark .btn-share-x {
+  background: #f4ede1;
+  color: #181412;
+}
+
+body.theme-dark .btn-share-x:hover:not(:disabled) {
+  background: #ffffff;
+}
+
 .btn-ghost {
   background: var(--surface-soft);
   color: var(--text-main);
@@ -942,6 +961,10 @@ body {
   color: var(--text-muted);
 }
 
+.mobile-pad {
+  display: none;
+}
+
 .hidden {
   display: none !important;
 }
@@ -1030,22 +1053,127 @@ body {
     box-shadow: var(--shadow-card);
   }
 
-  /* Row 2: プレイフィールド（縦1画面に収まる自動スケール） */
+  /* Row 2: プレイフィールド（スマホ操作パッド含め縦1画面に収まる自動スケール） */
   .stage-column {
     grid-column: 1 / -1;
     order: 2;
   }
 
   .stage-frame {
-    width: min(100%, max(220px, calc((100vh - 236px) * 420 / 620)));
-    width: min(100%, max(220px, calc((100dvh - 236px) * 420 / 620)));
+    width: min(100%, max(210px, calc((100vh - 294px) * 420 / 620)));
+    width: min(100%, max(210px, calc((100dvh - 294px) * 420 / 620)));
     margin: 0 auto;
     border-radius: 18px;
   }
 
-  /* Row 3: 下部アクションドック（つぎ・とりおき・トントン） */
-  .preview-card {
+  /* Row 3: スマホ専用・片手操作パッド */
+  .mobile-pad {
+    grid-column: 1 / -1;
     order: 3;
+    display: grid;
+    grid-template-columns: 44px 1fr 44px 78px;
+    gap: 6px;
+    align-items: center;
+    padding: 6px 8px;
+    border-radius: 14px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .mobile-step-btn {
+    height: 42px;
+    padding: 0;
+    border-radius: 11px;
+    background: var(--surface-soft);
+    color: var(--text-main);
+    border: 1px solid var(--border-strong);
+    font-size: 14px;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-step-btn:active,
+  .mobile-step-btn.is-pressed {
+    background: var(--border-card);
+    transform: scale(0.95);
+  }
+
+  .mobile-slider {
+    position: relative;
+    height: 42px;
+    border-radius: 11px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border-card);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+    touch-action: none;
+    cursor: ew-resize;
+    overflow: hidden;
+  }
+
+  .mobile-slider-rail {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--border-strong);
+    opacity: 0.45;
+  }
+
+  .mobile-slider-hint {
+    position: relative;
+    z-index: 1;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+    pointer-events: none;
+    opacity: 0.82;
+  }
+
+  .mobile-slider-thumb {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 26px;
+    height: 26px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 32%, #ffffff, #f3e4cb);
+    border: 2px solid var(--accent-hinoki);
+    box-shadow: 0 3px 8px rgba(72, 48, 22, 0.24);
+    z-index: 2;
+    pointer-events: none;
+    transition: transform 0.1s ease;
+  }
+
+  .mobile-slider.is-active .mobile-slider-thumb {
+    transform: translate(-50%, -50%) scale(1.14);
+    border-color: var(--accent-vermilion);
+  }
+
+  .mobile-slider.is-disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  .mobile-drop-btn {
+    height: 42px;
+    padding: 0 8px;
+    border-radius: 11px;
+    font-size: 13px;
+    white-space: nowrap;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Row 4: 下部アクションドック（つぎ・とりおき・トントン） */
+  .preview-card {
+    order: 4;
     padding: 6px 6px 7px;
     border-radius: 14px;
     justify-content: space-between;
@@ -1103,7 +1231,7 @@ body {
 
   .nudge-card {
     grid-column: 3;
-    order: 3;
+    order: 4;
     padding: 7px 8px;
     border-radius: 14px;
     display: flex;
@@ -1141,10 +1269,10 @@ body {
     white-space: nowrap;
   }
 
-  /* Row 4: コンパクト設定バー */
+  /* Row 5: コンパクト設定バー */
   .controls-card {
     grid-column: 1 / -1;
-    order: 4;
+    order: 5;
     padding: 6px;
     border-radius: 14px;
     display: grid;
@@ -1183,10 +1311,10 @@ body {
     display: inline;
   }
 
-  /* Row 5: お餅の進化リスト */
+  /* Row 6: お餅の進化リスト */
   .evolution-card {
     grid-column: 1 / -1;
-    order: 5;
+    order: 6;
   }
 
   /* オーバーレイ・モーダル調整 */

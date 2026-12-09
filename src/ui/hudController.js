@@ -51,6 +51,7 @@ export class HudController {
       resultMaxIcon: document.getElementById('result-max-icon'),
       resultMaxName: document.getElementById('result-max-name'),
       btnRetry: document.getElementById('btn-retry'),
+      btnShareX: document.getElementById('btn-share-x'),
       btnGameoverHelp: document.getElementById('btn-gameover-help'),
       helpModal: document.getElementById('help-modal'),
       btnCloseHelp: document.getElementById('btn-close-help'),
@@ -58,6 +59,11 @@ export class HudController {
       stageToast: document.getElementById('stage-toast'),
       stageToastBadge: document.getElementById('stage-toast-badge'),
       stageToastText: document.getElementById('stage-toast-text'),
+      btnMoveLeft: document.getElementById('btn-move-left'),
+      btnMoveRight: document.getElementById('btn-move-right'),
+      mobileSlider: document.getElementById('mobile-slider'),
+      mobileSliderThumb: document.getElementById('mobile-slider-thumb'),
+      btnMobileDrop: document.getElementById('btn-mobile-drop'),
     };
 
     this.displayedScore = 0;
@@ -68,6 +74,7 @@ export class HudController {
     this.lastNextTier = null;
     this.lastHoldTier = undefined;
     this.lastMaxTierReached = 0;
+    this.lastSummary = null;
     this.evoRows = [];
     this.evoCanvases = [];
     this.guideCanvases = [];
@@ -144,6 +151,7 @@ export class HudController {
   _bindEvents() {
     this.el.btnStart.addEventListener('click', () => this.handlers.onStart?.());
     this.el.btnRetry.addEventListener('click', () => this.handlers.onStart?.());
+    this.el.btnShareX?.addEventListener('click', () => this._shareResultToX());
     this.el.btnRestart.addEventListener('click', () => this.handlers.onStart?.());
     this.el.btnHold.addEventListener('click', () => this.handlers.onHold?.());
     this.el.btnNudge.addEventListener('click', () => this.handlers.onNudge?.());
@@ -174,6 +182,91 @@ export class HudController {
         closeHelp();
       }
     });
+
+    this._bindMobilePad();
+  }
+
+  _bindMobilePad() {
+    const bindDirButton = (btn, dir) => {
+      if (!btn) return;
+      let activePid = null;
+      const release = (e) => {
+        if (activePid !== null && e && e.pointerId !== undefined && e.pointerId !== activePid) return;
+        activePid = null;
+        btn.classList.remove('is-pressed');
+        this.handlers.onMoveInput?.(dir, false);
+      };
+      btn.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+        activePid = e.pointerId;
+        btn.classList.add('is-pressed');
+        try {
+          btn.setPointerCapture?.(e.pointerId);
+        } catch {
+          // 無視
+        }
+        this.handlers.onMoveInput?.(dir, true);
+      });
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('lostpointercapture', release);
+    };
+
+    bindDirButton(this.el.btnMoveLeft, 'left');
+    bindDirButton(this.el.btnMoveRight, 'right');
+
+    const slider = this.el.mobileSlider;
+    if (slider) {
+      let sliderPid = null;
+      const updateFromClientX = (clientX) => {
+        const rect = slider.getBoundingClientRect();
+        const pad = 16;
+        const usable = Math.max(1, rect.width - pad * 2);
+        const norm = Math.max(0, Math.min(1, (clientX - (rect.left + pad)) / usable));
+        this.setSliderNormalized(norm);
+        this.handlers.onSliderAim?.(norm);
+      };
+      const endSlide = (e) => {
+        if (sliderPid !== null && e && e.pointerId !== undefined && e.pointerId !== sliderPid) return;
+        sliderPid = null;
+        slider.classList.remove('is-active');
+      };
+
+      slider.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+        sliderPid = e.pointerId;
+        slider.classList.add('is-active');
+        try {
+          slider.setPointerCapture?.(e.pointerId);
+        } catch {
+          // 無視
+        }
+        updateFromClientX(e.clientX);
+      });
+      slider.addEventListener('pointermove', (e) => {
+        if (sliderPid === null || e.pointerId !== sliderPid) return;
+        updateFromClientX(e.clientX);
+      });
+      slider.addEventListener('pointerup', endSlide);
+      slider.addEventListener('pointercancel', endSlide);
+      slider.addEventListener('lostpointercapture', endSlide);
+    }
+
+    this.el.btnMobileDrop?.addEventListener('click', () => {
+      this.handlers.onMobileDrop?.();
+    });
+  }
+
+  setSliderNormalized(norm01) {
+    const clamped = Math.max(0, Math.min(1, norm01));
+    if (this.el.mobileSliderThumb) {
+      this.el.mobileSliderThumb.style.left = `calc(16px + (100% - 32px) * ${clamped})`;
+    }
+    if (this.el.mobileSlider) {
+      this.el.mobileSlider.setAttribute('aria-valuenow', String(Math.round(clamped * 100)));
+    }
   }
 
   refreshIcons() {
@@ -267,6 +360,18 @@ export class HudController {
       }
     }
     this.el.btnHold.disabled = snapshot.state !== 'playing' || snapshot.hasSwappedThisTurn;
+    if (this.el.btnMobileDrop) {
+      this.el.btnMobileDrop.disabled = snapshot.state !== 'playing';
+    }
+    if (this.el.btnMoveLeft) {
+      this.el.btnMoveLeft.disabled = snapshot.state !== 'playing';
+    }
+    if (this.el.btnMoveRight) {
+      this.el.btnMoveRight.disabled = snapshot.state !== 'playing';
+    }
+    if (this.el.mobileSlider) {
+      this.el.mobileSlider.classList.toggle('is-disabled', snapshot.state !== 'playing');
+    }
 
     // トントン枡
     this.el.nudgeCountText.textContent = String(snapshot.nudgeCharges);
@@ -298,6 +403,7 @@ export class HudController {
     this.el.gameoverOverlay.classList.toggle('hidden', state !== 'gameover');
 
     if (state === 'gameover' && summary) {
+      this.lastSummary = summary;
       this.lastMaxTierReached = summary.maxTierReached;
       this.el.resultScore.textContent = summary.score.toLocaleString();
       this.el.resultBest.textContent = summary.bestScore.toLocaleString();
@@ -307,6 +413,22 @@ export class HudController {
       renderMochiIcon(this.el.resultMaxIcon, summary.maxTierReached);
       this.el.resultMaxName.textContent = getMochiConfig(summary.maxTierReached).name;
     }
+  }
+
+  _shareResultToX() {
+    const s = this.lastSummary;
+    if (!s) return;
+    const maxName = getMochiConfig(s.maxTierReached).name;
+    const kagamiText = s.kagamiCount > 0 ? `・鏡餅 ${s.kagamiCount}個完成！` : '';
+    const text =
+      `お餅落ちゲー「もちかさね」で ${s.score.toLocaleString()}点 獲得！\n` +
+      `到達：${maxName}（最大${s.maxCombo}連鎖${kagamiText}）\n` +
+      `#もちかさね #お餅ゲーム`;
+    const params = new URLSearchParams({ text });
+    if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+      params.set('url', window.location.href.split('#')[0]);
+    }
+    window.open(`https://x.com/intent/tweet?${params.toString()}`, '_blank', 'noopener,noreferrer');
   }
 
   showToast(badge, text, durationMs = 2400) {
@@ -323,6 +445,10 @@ export class HudController {
     document.body.classList.toggle('theme-dark', isDark);
     this.el.iconTheme.innerHTML = isDark ? ICONS.sun : ICONS.moon;
     this.el.labelTheme.textContent = isDark ? '昼の和紙' : '夜の漆器';
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', isDark ? '#151110' : '#f5ede0');
+    }
   }
 
   updateAudioButtons(seEnabled, bgmEnabled) {
